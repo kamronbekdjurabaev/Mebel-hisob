@@ -20,15 +20,20 @@ jobs:
         run: sed -i 's/Mebel Hisob/Arzon Mebel Hisob/' capacitor.config.json
       - run: npx cap add android
       - run: npx cap sync android
+      - name: ImageMagick o'rnatish
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y imagemagick
       - name: Ikonka
         run: |
+          IM=$(command -v magick || command -v convert)
           RES=android/app/src/main/res
           for d in mdpi:48:108 hdpi:72:162 xhdpi:96:216 xxhdpi:144:324 xxxhdpi:192:432; do
             IFS=: read n a f <<< "$d"
             mkdir -p $RES/mipmap-$n
-            convert www/icon-512.png -resize ${a}x${a} $RES/mipmap-$n/ic_launcher.png
+            $IM www/icon-512.png -resize ${a}x${a} $RES/mipmap-$n/ic_launcher.png
             cp $RES/mipmap-$n/ic_launcher.png $RES/mipmap-$n/ic_launcher_round.png
-            convert www/icon-512.png -resize ${f}x${f} $RES/mipmap-$n/arzon_fg.png
+            $IM www/icon-512.png -resize ${f}x${f} $RES/mipmap-$n/arzon_fg.png
           done
           mkdir -p $RES/values $RES/mipmap-anydpi-v26
           echo '<?xml version="1.0" encoding="utf-8"?><resources><color name="arzon_bg">#E9EEF3</color></resources>' > $RES/values/arzon_colors.xml
