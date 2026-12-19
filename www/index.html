@@ -1,0 +1,17 @@
+function pad(s,n){s=String(s);return s.length>=n?s.slice(0,n):s+new Array(n-s.length+1).join(' ')}
+function xp(){var o=mo(),t=o.t,L=['MEBEL HISOBOTI - '+R.m,'','Tushum:      '+M(t.r),'Tannarx:     '+M(t.c),'Yalpi foyda: '+M(t.g),'Xarajat:     '+M(t.x),'SOF FOYDA:   '+M(t.n),'','SOTUVLAR','Sana       Mahsulot        Soni  Narx       Foyda'];
+ o.s.forEach(function(s){L.push(s.d+' '+pad(s.nom,15)+' '+pad(s.q,5)+' '+pad(M(s.pr),10)+' '+M((s.pr-s.c)*s.q))});L.push('','XARAJATLAR');o.x.forEach(function(a){L.push(a.d+' '+pad(a.nom,25)+' '+M(a.v))});
+ L=L.map(function(l){return l.replace(/[^\x20-\x7e]/g,"'").replace(/([\\()])/g,'\\$1')});
+ var per=52,pg=[];for(var i=0;i<L.length;i+=per)pg.push(L.slice(i,i+per));
+ var s='%PDF-1.4\n',of=[],np=pg.length,kids=[];
+ function add(i,b){of[i]=s.length;s+=i+' 0 obj\n'+b+'\nendobj\n'}
+ for(var k=0;k<np;k++)kids.push((5+2*k)+' 0 R');
+ add(1,'<</Type/Catalog/Pages 2 0 R>>');add(2,'<</Type/Pages/Kids['+kids.join(' ')+']/Count '+np+'>>');add(3,'<</Type/Font/Subtype/Type1/BaseFont/Courier>>');
+ for(k=0;k<np;k++){var c='BT /F1 10 Tf 40 800 Td 14 TL\n'+pg[k].map(function(l){return '('+l+') Tj T*'}).join('\n')+'\nET';add(4+2*k,'<</Length '+c.length+'>>\nstream\n'+c+'\nendstream');add(5+2*k,'<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]/Contents '+(4+2*k)+' 0 R/Resources<</Font<</F1 3 0 R>>>>>>')}
+ var n=4+2*np,x=s.length;s+='xref\n0 '+n+'\n0000000000 65535 f \n';for(i=1;i<n;i++)s+=('0000000000'+of[i]).slice(-10)+' 00000 n \n';
+ s+='trailer\n<</Size '+n+'/Root 1 0 R>>\nstartxref\n'+x+'\n%%EOF';out('mebel-hisobot-'+R.m+'.pdf',btoa(s))}
+function xe(){var o=mo(),t=o.t,h='<html><head><meta charset="utf-8"></head><body><table border="1"><tr><td colspan="5"><b>Mebel hisoboti '+R.m+'</b></td></tr><tr><td>Tushum</td><td>'+t.r+'</td></tr><tr><td>Tannarx</td><td>'+t.c+'</td></tr><tr><td>Yalpi foyda</td><td>'+t.g+'</td></tr><tr><td>Xarajat</td><td>'+t.x+'</td></tr><tr><td><b>Sof foyda</b></td><td><b>'+t.n+'</b></td></tr><tr></tr><tr><th>Sana</th><th>Mahsulot</th><th>Soni</th><th>Narx</th><th>Foyda</th></tr>';
+ o.s.forEach(function(s){h+='<tr><td>'+s.d+'</td><td>'+E(s.nom)+'</td><td>'+s.q+'</td><td>'+s.pr+'</td><td>'+(s.pr-s.c)*s.q+'</td></tr>'});h+='<tr></tr><tr><th>Sana</th><th>Xarajat</th><th>Summa</th></tr>';
+ o.x.forEach(function(a){h+='<tr><td>'+a.d+'</td><td>'+E(a.nom)+'</td><td>'+a.v+'</td></tr>'});out('mebel-hisobot-'+R.m+'.xls',btoa(unescape(encodeURIComponent(h+'</table></body></html>'))))}
+draw();
+</script></body></html>
