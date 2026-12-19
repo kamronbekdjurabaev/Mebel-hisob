@@ -1,4 +1,4 @@
-var CK='mebel-v4';
+var CK='mebel-v5';
 var FILES=['./','index.html','app.js','config.js','manifest.webmanifest','icon-192.png','icon-512.png'];
 self.addEventListener('install',function(e){
   self.skipWaiting();
