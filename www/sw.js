@@ -1,5 +1,5 @@
-var CK='mebel-v8';
-var FILES=['./','index.html','app.js','config.js','manifest.webmanifest','icon-192.png','icon-512.png'];
+var CK='mebel-v10';
+var FILES=['./','index.html','app.js?v=10','config.js','manifest.webmanifest','icon-192.png','icon-512.png'];
 self.addEventListener('install',function(e){
   self.skipWaiting();
   e.waitUntil(caches.open(CK).then(function(c){return c.addAll(FILES)}).catch(function(){}));
@@ -13,7 +13,7 @@ self.addEventListener('fetch',function(e){
   var r=e.request,u=new URL(r.url);
   if(r.method!=='GET'||u.origin!==self.location.origin)return;
   e.respondWith(
-    fetch(r).then(function(res){
+    fetch(r,{cache:'no-cache'}).then(function(res){
       var cp=res.clone();
       caches.open(CK).then(function(c){c.put(r,cp)});
       return res;
