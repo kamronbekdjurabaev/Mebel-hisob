@@ -15,9 +15,15 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
-      - run: npm install
-      - name: Ilova nomi
-        run: sed -i 's/Mebel Hisob/Arzon Mebel Hisob/' capacitor.config.json
+      - name: Versiyalar bir xilmi
+        run: |
+          V=$(node -p "require('./package.json').version"); M=${V%%.*}
+          grep -q "v$M</small>" www/index.html || { echo "index.html: v$M emas"; exit 1; }
+          grep -q "app.js?v=$M\"" www/index.html || { echo "index.html: app.js?v=$M emas"; exit 1; }
+          grep -q "mebel-v$M'" www/sw.js || { echo "sw.js: mebel-v$M emas"; exit 1; }
+          grep -q "app.js?v=$M'" www/sw.js || { echo "sw.js: app.js?v=$M emas"; exit 1; }
+          echo "Versiya $M hamma joyda bir xil"
+      - run: npm ci
       - run: npx cap add android
       - run: npx cap sync android
       - name: ImageMagick o'rnatish
@@ -31,21 +37,27 @@ jobs:
           for d in mdpi:48:108 hdpi:72:162 xhdpi:96:216 xxhdpi:144:324 xxxhdpi:192:432; do
             IFS=: read n a f <<< "$d"
             mkdir -p $RES/mipmap-$n
+            # eski telefonlar uchun: kvadrat va doira
             $IM www/icon-512.png -resize ${a}x${a} $RES/mipmap-$n/ic_launcher.png
-            cp $RES/mipmap-$n/ic_launcher.png $RES/mipmap-$n/ic_launcher_round.png
-            $IM www/icon-512.png -resize ${f}x${f} $RES/mipmap-$n/arzon_fg.png
+            $IM -size ${a}x${a} xc:none -fill white -draw "circle $((a/2)),$((a/2)) $((a/2)),0" $RES/mipmap-$n/mask.png
+            $IM $RES/mipmap-$n/ic_launcher.png -alpha set $RES/mipmap-$n/mask.png -compose DstIn -composite $RES/mipmap-$n/ic_launcher_round.png
+            rm $RES/mipmap-$n/mask.png
+            # yangi telefonlar (adaptive): butun rasm fon qatlami, old qatlam shaffof
+            $IM www/icon-512.png -resize ${f}x${f} $RES/mipmap-$n/arzon_bg.png
           done
           mkdir -p $RES/values $RES/mipmap-anydpi-v26
-          echo '<?xml version="1.0" encoding="utf-8"?><resources><color name="arzon_bg">#E9EEF3</color></resources>' > $RES/values/arzon_colors.xml
+          echo '<?xml version="1.0" encoding="utf-8"?><resources><color name="arzon_clear">#00000000</color></resources>' > $RES/values/arzon_colors.xml
           for f in ic_launcher ic_launcher_round; do
-            echo '<?xml version="1.0" encoding="utf-8"?><adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android"><background android:drawable="@color/arzon_bg"/><foreground android:drawable="@mipmap/arzon_fg"/></adaptive-icon>' > $RES/mipmap-anydpi-v26/$f.xml
+            echo '<?xml version="1.0" encoding="utf-8"?><adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android"><background android:drawable="@mipmap/arzon_bg"/><foreground android:drawable="@color/arzon_clear"/></adaptive-icon>' > $RES/mipmap-anydpi-v26/$f.xml
           done
       - name: Doimiy imzo va versiya
         run: |
+          V=$(node -p "require('./package.json').version")
           mkdir -p ~/.android
           cp debug.keystore ~/.android/debug.keystore
           sed -i "s/versionCode 1/versionCode ${{ github.run_number }}/" android/app/build.gradle
-          grep -n "versionCode" android/app/build.gradle
+          sed -i "s/versionName \"1.0\"/versionName \"$V\"/" android/app/build.gradle
+          grep -n "versionCode\|versionName" android/app/build.gradle
       - run: cd android && chmod +x gradlew && ./gradlew assembleDebug
       - uses: actions/upload-artifact@v4
         with:
