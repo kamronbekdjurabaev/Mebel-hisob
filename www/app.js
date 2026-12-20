@@ -298,20 +298,32 @@ function vl(){return '<h1>Kirish</h1><div class="c"><label>Email</label><input i
 function dl(){var e=$('le').value.trim(),p=$('lp').value;if(!e||!p){alert('Email va parolni kiriting');return}SES={};api('/auth/v1/token?grant_type=password',{method:'POST',noauth:1,body:{email:e,password:p}}).then(function(j){tok(j);return api('/rest/v1/profiles?select=role,nom&id=eq.'+SES.uid)}).then(function(r){if(!r||!r.length)throw{msg:'Bu hisobga rol berilmagan. Ega bilan bog\u2018laning.'};SES.role=r[0].role;SES.nom=r[0].nom||SES.email;localStorage.setItem('mebel_ses',JSON.stringify(SES));T='s';draw();sy()}).catch(function(er){SES=null;localStorage.removeItem('mebel_ses');alert('Kirib bo\u2018lmadi: '+(er.msg||er.message||er))})}
 function lo(q){var f=function(){SEL={};SES=null;localStorage.removeItem('mebel_ses');draw()};if(q)f();else cf('Hisobdan chiqilsinmi?',f)}
 function flat(ks){var o={};ks.forEach(function(k){D[k].forEach(function(r){o[k+':'+r.id]=r})});return o}
-function snapG(){try{return JSON.parse(localStorage.getItem('mebel_snap')||'null')}catch(e){return null}}
+/* ===== v17: snapshot endi IndexedDB da (localStorage 5 MB chegarasidan chiqarildi) ===== */
+var SNS=null,SNR=false,SNDB=null;
+function snapG(){try{return SNS===null?null:JSON.parse(SNS)}catch(e){return null}}
+function snio(){return new Promise(function(res,rej){try{var q=indexedDB.open('mebel',1);q.onupgradeneeded=function(){q.result.createObjectStore('kv')};q.onsuccess=function(){res(q.result)};q.onerror=function(){rej(q.error)};q.onblocked=function(){rej('blocked')}}catch(e){rej(e)}})}
+function snrd(db,k){return new Promise(function(res,rej){var t=db.transaction('kv','readonly').objectStore('kv').get(k);t.onsuccess=function(){res(t.result===undefined?null:t.result)};t.onerror=function(){rej(t.error)}})}
+function snwr(db,k,v){return new Promise(function(res,rej){var tx=db.transaction('kv','readwrite');tx.objectStore('kv').put(v,k);tx.oncomplete=function(){res()};tx.onerror=tx.onabort=function(){rej(tx.error)}})}
+function snapP(sn){var js=JSON.stringify(sn);SNS=js;var ls=function(){try{localStorage.setItem('mebel_snap',js)}catch(e){}};if(!SNDB){ls();return Promise.resolve()}return snwr(SNDB,'snap',js).then(function(){try{localStorage.removeItem('mebel_snap')}catch(e){}},ls)}
+function snapL(){var ls=null;try{ls=localStorage.getItem('mebel_snap')}catch(e){}
+ return snio().then(function(db){return snrd(db,'snap').then(function(v){
+   if(ls===null)return v;
+   return snwr(db,'snap',ls).then(function(){try{localStorage.removeItem('mebel_snap')}catch(e){}return ls})
+  }).then(function(v){SNDB=db;SNS=v})
+ }).catch(function(){SNS=ls}).then(function(){SNR=true})}
 function push(){var ks=own()?['p','s','x','m']:['s','m','x'],sn=snapG()||{},cur=flat(ks),rows=[],ns={},k;
  for(k in sn)if(ks.indexOf(k.charAt(0))<0)ns[k]=sn[k];
  for(k in cur){if(cfh(k)){if(sn[k]!==undefined)ns[k]=sn[k];continue}var js=JSON.stringify(cur[k]);ns[k]=js;if(sn[k]!==js){var a=k.split(':');rows.push({kind:a[0],id:+a[1],data:cur[k],del:false})}}
  for(k in sn){if(ks.indexOf(k.charAt(0))<0||k in cur)continue;var b=k.split(':');rows.push({kind:b[0],id:+b[1],data:{},del:true})}
  var pr=Promise.resolve();for(var i=0;i<rows.length;i+=200)(function(ch){pr=pr.then(function(){return pshc(ch)})})(rows.slice(i,i+200));
- return pr.then(function(){localStorage.setItem('mebel_snap',JSON.stringify(ns))})}
+ return pr.then(function(){return snapP(ns)})}
 function nid(){return Date.now()+'-'+Math.floor(Math.random()*100000)}
 function mg(l,r){var m=JSON.parse(JSON.stringify(l)),k=function(p){return p.i||(p.d+'|'+p.v)},lc={},out=(m.py||[]).slice();out.forEach(function(p){lc[k(p)]=(lc[k(p)]||0)+1});(r.py||[]).forEach(function(p){var x=k(p);if(lc[x]>0)lc[x]--;else out.push(p)});m.py=out;return m}
 function pull(first){var lu=first?null:localStorage.getItem('mebel_last'),sn=snapG()||{},ch=false;
  function pg1(){var u='?select=kind,id,data,del,upd&order=upd.asc&limit=1000'+(lu?'&upd=gt.'+encodeURIComponent(lu):''),t=(own()||!EV)?'docs':'docs_v';return api('/rest/v1/'+t+u).catch(function(e){if(t=='docs_v'&&e&&e.status==404){EV=0;return api('/rest/v1/docs'+u)}throw e})}
  function page(){return pg1().then(function(rows){rows.forEach(function(r){lu=r.upd;var k=r.kind+':'+r.id,arr=D[r.kind];if(!arr)return;if(!r.del)san(r.data);var i=-1;arr.forEach(function(x,j){if(x.id==r.id)i=j});var loc=i>=0?JSON.stringify(arr[i]):null;if(!first&&loc!==null&&sn[k]!==loc){if(cfd(k,r,arr[i],sn[k]))ch=true;if(r.kind=='s'&&!r.del){arr[i]=mg(arr[i],r.data);ch=true}return}if(r.del){if(i>=0){arr.splice(i,1);ch=true}delete sn[k]}else{nt(r,i>=0?arr[i]:null,first);if(i>=0)arr[i]=r.data;else arr.push(r.data);sn[k]=JSON.stringify(r.data);ch=true}});if(rows.length>=1000)return page()})}
- return page().then(function(){localStorage.setItem('mebel_snap',JSON.stringify(sn));if(lu)localStorage.setItem('mebel_last',lu);if(ch){localStorage.setItem('mebel_db',JSON.stringify(D));var a=document.activeElement;if(a&&(a.tagName=='INPUT'||a.tagName=='SELECT'))SY.pending=true;else draw()}})}
-function sy(){if(!on()||!SES)return;if(SY.busy){SY.again=true;return}SY.busy=true;ui();
+ return page().then(function(){return snapP(sn)}).then(function(){if(lu)localStorage.setItem('mebel_last',lu);if(ch){localStorage.setItem('mebel_db',JSON.stringify(D));var a=document.activeElement;if(a&&(a.tagName=='INPUT'||a.tagName=='SELECT'))SY.pending=true;else draw()}})}
+function sy(){if(!on()||!SES||!SNR)return;if(SY.busy){SY.again=true;return}SY.busy=true;ui();
  fresh().then(function(){return pull(snapG()===null).then(bfc).then(push)}).then(function(){SY.err='';localStorage.setItem('mebel_syt',String(Date.now()))}).catch(function(e){SY.err=e.msg||e.message||String(e)}).then(function(){SY.busy=false;ui();if(T=='a'&&SES)draw();if(SY.again){SY.again=false;qs2()}})}
 function qs2(){if(!on()||!SES)return;clearTimeout(SY.tm);SY.tm=setTimeout(sy,1500)}
 function lt(){var t=+localStorage.getItem('mebel_syt');if(!t)return 'hali yo\u2018q';var d=new Date(t);return ('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2)}
@@ -336,7 +348,7 @@ return o}
 function pk(s,y){return String((s.g||s.id)+'|'+y.t+'|'+y.d).replace(/[^\w|\-]/g,'')}
 function adjp(py,d,from,to,ty){var L=JSON.parse(JSON.stringify(py));if(to>from)L.push(mkp(nid(),td(),to-from,ty));else if(to<from){var cut=from-to,i=L.length-1;while(cut>0&&i>=0){var y=L[i];if(y.v<=cut){cut-=y.v;L.splice(i,1)}else{y.v-=cut;cut=0}i--}}return L}
 function pshc(ch){var b0=function(){return api('/rest/v1/docs?on_conflict=kind,id',{method:'POST',prefer:'resolution=merge-duplicates,return=minimal',body:ch})};if(own()||!RPC_OK)return b0();return api('/rest/v1/rpc/emp_push',{method:'POST',body:{rows:ch}}).catch(function(e){if(e&&e.status==404){RPC_OK=0;return b0()}throw e})}
-function xmem(){return ((localStorage.getItem('mebel_db')||'').length+(localStorage.getItem('mebel_snap')||'').length)/1048576}
+function xmem(){return (localStorage.getItem('mebel_db')||'').length/1048576}
 function bkh(){var m=xmem();return '<div class="c"><b>Ma\u2018lumotlar zaxirasi</b><div class="mu">Xotira: '+m.toFixed(1)+' MB / ~5 MB'+(m>3.5?' \u2014 <span class="n">deyarli to\u2018ldi, zaxira oling</span>':'')+'</div><button class="g" onclick="bk()">JSON zaxira</button><label>Zaxiradan tiklash (faqat yo\u2018q yozuvlarni qo\u2018shadi)</label><input type="file" accept=".json,application/json" onchange="rst(this)"></div>'}
 function bk(){out('arzon-mebel-zaxira-'+td()+'.json',btoa(unescape(encodeURIComponent(JSON.stringify({v:16,t:new Date().toISOString(),D:D})))))}
 function rst(inp){var f=inp.files&&inp.files[0];if(!f)return;var r=new FileReader();r.onload=function(){var B;try{B=JSON.parse(r.result).D}catch(e){}inp.value='';if(!B||!Array.isArray(B.s)||!Array.isArray(B.p)){alert('Bu zaxira fayli emas');return}var a={p:0,s:0,x:0,m:0};['p','s','x','m'].forEach(function(k){(B[k]||[]).forEach(function(o){if(!o||o.id==null)return;san(o);if(!D[k].some(function(z){return z.id==o.id})){D[k].push(o);a[k]++}})});sv();draw();alert('Tiklandi. Qo\u2018shildi: sotuv '+a.s+', mahsulot '+a.p+', xarajat '+a.x+', mijoz '+a.m)};r.readAsText(f)}
@@ -386,11 +398,11 @@ function cfb(){if(!CFL.length)return '';return '<div class="c" style="border-lef
 function cfk(i){var c=CFL[i];if(!c)return;CFL.splice(i,1);cfs();sv();draw()}
 function cft(i){var c=CFL[i];if(!c)return;var arr=D[c.kind]||[],ix=-1,sn=snapG()||{};arr.forEach(function(x,j){if(x.id==c.id)ix=j});
  if(c.rm){if(ix>=0)arr.splice(ix,1);delete sn[c.k]}else{if(ix>=0)arr[ix]=c.remote;else arr.push(c.remote);sn[c.k]=JSON.stringify(c.remote)}
- try{localStorage.setItem('mebel_snap',JSON.stringify(sn))}catch(e){}
+ snapP(sn);
  CFL.splice(i,1);cfs();sv();draw()}
 
 draw();ui();
-start();
+snapL().then(start);
 if('serviceWorker' in navigator&&!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform())){(function(){var had=!!navigator.serviceWorker.controller,rl=0;navigator.serviceWorker.addEventListener('controllerchange',function(){if(had&&!rl){rl=1;location.reload()}});navigator.serviceWorker.register('sw.js').catch(function(){})})()}
 
 ;['gesturestart','gesturechange','gestureend'].forEach(function(n){document.addEventListener(n,function(e){e.preventDefault()},{passive:false})});document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length>1)e.preventDefault()},{passive:false});
