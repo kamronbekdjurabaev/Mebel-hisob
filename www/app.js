@@ -182,7 +182,7 @@ function sp(){var n=$('a').value.trim();if(!n){alert('Nomini yozing');return}var
 function dp(i){cf('Mahsulot o\u2018chirilsinmi? Sotuvlar tarixi saqlanadi.',function(){D.p=D.p.filter(function(z){return z.id!=i});sv();draw()})}
 /* ===== Ko'p mahsulotli buyurtma ===== */
 var SEL={},YC='',PQ='',PC='',PGF=0,AG=null,PB=null,WS=1,SV='l',OPN=null,PM='',PTS='n';
-function pmh(){var b=function(m,l){return '<button class="'+(PM==m?'':'g')+'" style="flex:1;margin:0;padding:12px 4px" onclick="spm(\''+m+'\')">'+l+'</button>'};return '<label>To\u2018lov holati</label><div style="display:flex;gap:6px">'+b('f','To\u2018liq')+b('z','Zaklad')+b('q','Qarzga')+'</div>'+(PM=='z'?'<label>Zaklad summasi</label><input id="z" type="text" inputmode="numeric" oninput="fm(this);tt()" placeholder="Masalan: 1 000 000">':'')+(PM=='f'||PM=='z'?psel('pt',PTS):'')+(PM=='q'?'<div class="mu" style="margin-top:6px">Hozir hech narsa to\u2018lanmaydi, butun summa qarz bo\u2018ladi</div>':'')}
+function pmh(){var b=function(m,l){return '<button class="'+(PM==m?'':'g')+'" style="flex:1;margin:0;padding:12px 4px" onclick="spm(\''+m+'\')">'+l+'</button>'};return '<label>To\u2018lov holati</label><div style="display:flex;gap:6px">'+b('f','To\u2018liq')+b('z','Zaklad')+'</div>'+(PM=='z'?'<label>Zaklad summasi</label><input id="z" type="text" inputmode="numeric" oninput="fm(this);tt()" placeholder="Masalan: 1 000 000">':'')+(PM=='f'||PM=='z'?psel('pt',PTS):'')}
 function spm(m){var p=$('pt');if(p)PTS=p.value;PM=m;var e=$('pm');if(e)e.innerHTML=pmh();tt();var z=$('z');if(m=='z'&&z&&z.focus)z.focus()}
 function pvm(t){var zi=$('z');return PM=='f'?t:(PM=='z'&&zi?N('z'):0)}
 function pf(id){return D.p.filter(function(x){return x.id==id})[0]}
