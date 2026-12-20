@@ -1,6 +1,6 @@
 {
   "name": "mebel-hisob",
-  "version": "15.0.0",
+  "version": "16.0.0",
   "private": true,
   "dependencies": {
     "@capacitor/android": "^6.1.2",
