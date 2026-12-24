@@ -1,5 +1,5 @@
-var CK='mebel-v16';
-var FILES=['./','index.html','app.js?v=16','config.js','manifest.webmanifest','icon-192.png','icon-512.png'];
+var CK='mebel-v17';
+var FILES=['./','index.html','app.js?v=17','config.js','manifest.webmanifest','icon-192.png','icon-512.png'];
 self.addEventListener('install',function(e){
   self.skipWaiting();
   e.waitUntil(caches.open(CK).then(function(c){return c.addAll(FILES)}).catch(function(){}));
